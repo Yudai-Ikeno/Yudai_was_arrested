@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>YouTube</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --yt-red: #FF0000;
+    --yt-bg: #0F0F0F;
+    --yt-surface: #1A1A1A;
+    --yt-border: #272727;
+    --yt-text: #F1F1F1;
+    --yt-sub: #AAAAAA;
+    --yt-icon: #FFFFFF;
+  }
+
+  body {
+    background: var(--yt-bg);
+    color: var(--yt-text);
+    font-family: 'Roboto', -apple-system, sans-serif;
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    background: var(--yt-bg);
+    padding: 14px 20px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .status-bar .time { font-size: 15px; font-weight: 700; }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons svg { width: 16px; height: 16px; fill: white; }
+
+  /* Top Navigation */
+  .topbar {
+    background: var(--yt-bg);
+    padding: 6px 14px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 44px;
+    z-index: 99;
+  }
+  .yt-logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .yt-logo-icon {
+    background: var(--yt-red);
+    border-radius: 6px;
+    width: 32px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .yt-logo-icon::after {
+    content: '';
+    border-left: 12px solid white;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    margin-left: 2px;
+  }
+  .yt-logo-text {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: white;
+  }
+  .topbar-icons { display: flex; gap: 18px; align-items: center; }
+  .topbar-icons svg { width: 24px; height: 24px; fill: white; cursor: pointer; }
+
+  /* Filter Chips */
+  .filter-bar {
+    padding: 6px 0 10px;
+    overflow-x: auto;
+    display: flex;
+    gap: 8px;
+    padding-left: 14px;
+    position: sticky;
+    top: 98px;
+    background: var(--yt-bg);
+    z-index: 98;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .chip {
+    background: var(--yt-surface);
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--yt-text);
+    cursor: pointer;
+    border: none;
+    flex-shrink: 0;
+  }
+  .chip.active {
+    background: var(--yt-text);
+    color: #000;
+  }
+
+  /* Shorts Row */
+  .shorts-row {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--yt-border);
+    margin-bottom: 4px;
+  }
+  .shorts-label {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .shorts-label-badge {
+    background: var(--yt-red);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  .shorts-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shorts-scroll::-webkit-scrollbar { display: none; }
+  .short-card {
+    flex-shrink: 0;
+    width: 110px;
+    cursor: pointer;
+  }
+  .short-thumb {
+    width: 110px;
+    height: 195px;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    background: var(--yt-surface);
+  }
+  .short-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .short-thumb .short-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.8));
+    padding: 20px 6px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .short-views {
+    font-size: 11px;
+    color: var(--yt-sub);
+    margin-top: 4px;
+    padding-left: 2px;
+  }
+
+  /* Video Cards */
+  .video-card {
+    margin-bottom: 18px;
+    cursor: pointer;
+  }
+  .thumb-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #222;
+    overflow: hidden;
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .thumb-duration {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+  .thumb-live {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    background: var(--yt-red);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.3px;
+  }
+  .video-meta {
+    display: flex;
+    padding: 10px 14px 0;
+    gap: 10px;
+  }
+  .channel-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--yt-surface);
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .video-info { flex: 1; }
+  .video-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--yt-text);
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .video-sub {
+    font-size: 12.5px;
+    color: var(--yt-sub);
+    line-height: 1.5;
+  }
+  .video-more {
+    align-self: flex-start;
+    padding: 2px;
+  }
+  .video-more svg { width: 20px; height: 20px; fill: var(--yt-sub); }
+
+  /* Thumbnail placeholders using CSS gradients */
+  .thumb-a { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%); }
+  .thumb-b { background: linear-gradient(135deg, #2d0000 0%, #5c0000 50%, #8b0000 100%); }
+  .thumb-c { background: linear-gradient(135deg, #003300 0%, #005500 50%, #1a6600 100%); }
+  .thumb-d { background: linear-gradient(135deg, #1a0030 0%, #3d0070 50%, #5900a8 100%); }
+  .thumb-e { background: linear-gradient(135deg, #1a1200 0%, #4d3800 50%, #7a5900 100%); }
+  .thumb-f { background: linear-gradient(135deg, #001520 0%, #003050 50%, #004d80 100%); }
+
+  .thumb-text-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+  }
+  .thumb-icon { font-size: 40px; margin-bottom: 6px; }
+  .thumb-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.9);
+    line-height: 1.3;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+  .thumb-label.big { font-size: 15px; }
+  .thumb-label.red { color: #ff4444; }
+  .thumb-label.yellow { color: #FFD700; }
+
+  /* Divider */
+  .divider {
+    height: 8px;
+    background: var(--yt-surface);
+    margin: 4px 0 18px;
+  }
+
+  /* Bottom Tab Bar */
+  .tab-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: var(--yt-bg);
+    border-top: 1px solid var(--yt-border);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0 20px;
+    z-index: 200;
+  }
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    min-width: 60px;
+  }
+  .tab-item svg { width: 24px; height: 24px; fill: var(--yt-sub); }
+  .tab-item.active svg { fill: white; }
+  .tab-item span { font-size: 10px; color: var(--yt-sub); }
+  .tab-item.active span { color: white; }
+  .tab-plus { width: 34px; height: 34px; background: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-top: -4px; }
+  .tab-plus svg { fill: black; width: 22px; height: 22px; }
+
+  .content { padding-bottom: 80px; }
+
+  /* Breaking news badge */
+  .badge-breaking {
+    display: inline-block;
+    background: var(--yt-red);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 2px;
+    margin-bottom: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  /* Short thumbnail emoji */
+  .short-emoji-bg {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    gap: 4px;
+  }
+  .short-emoji-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    text-align: center;
+    padding: 0 6px;
+    text-shadow: 0 1px 4px black;
+  }
+</style>
+</head>
+<body>
+
+<!-- Status Bar -->
+<div class="status-bar">
+  <span class="time">9:41</span>
+  <div class="status-icons">
+    <!-- Signal -->
+    <svg viewBox="0 0 24 24"><rect x="1" y="16" width="3" height="7" rx="0.5"/><rect x="6" y="12" width="3" height="11" rx="0.5"/><rect x="11" y="8" width="3" height="15" rx="0.5"/><rect x="16" y="4" width="3" height="19" rx="0.5"/><rect x="21" y="1" width="2" height="22" rx="0.5" opacity="0.3"/></svg>
+    <!-- WiFi -->
+    <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+    <!-- Battery -->
+    <svg viewBox="0 0 24 24" style="width:22px"><rect x="1" y="6" width="18" height="12" rx="2" ry="2"/><rect x="2.5" y="7.5" width="14" height="9" rx="1" fill="white"/><path d="M20 10v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+  </div>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="yt-logo">
+    <div class="yt-logo-icon"></div>
+    <span class="yt-logo-text">YouTube</span>
+  </div>
+  <div class="topbar-icons">
+    <!-- Cast -->
+    <svg viewBox="0 0 24 24"><path d="M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a7 7 0 0 1 7 7h2a9 9 0 0 0-9-9zm0-4v2a11 11 0 0 1 11 11h2A13 13 0 0 0 1 10zm20-6H3C2 4 2 4 2 5v3h2V6h16v12h-7v2h7c1 0 2-.9 2-2V5c0-1-.9-2-2-2z"/></svg>
+    <!-- Notify -->
+    <svg viewBox="0 0 24 24"><path d="M18 16v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-6 4c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2z"/></svg>
+    <!-- Search -->
+    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    <!-- Profile -->
+    <div style="width:28px;height:28px;border-radius:50%;background:#5B73E8;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">유</div>
+  </div>
+</div>
+
+<!-- Filter Chips -->
+<div class="filter-bar">
+  <button class="chip active">전체</button>
+  <button class="chip">음악</button>
+  <button class="chip">게임</button>
+  <button class="chip">스포츠</button>
+  <button class="chip">뉴스</button>
+  <button class="chip">팟캐스트</button>
+  <button class="chip">라이브</button>
+  <button class="chip">최근 업로드</button>
+  <button class="chip">시청하지 않은 동영상</button>
+</div>
+
+<div class="content">
+
+<!-- Shorts Row -->
+<div class="shorts-row">
+  <div class="shorts-label">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.77 10.32l-1.2-.5L18 9.19c1.42-.59 2.09-2.21 1.5-3.63-.6-1.43-2.22-2.1-3.64-1.5L6 8.08C4.57 8.67 3.9 10.29 4.5 11.71c.43 1.02 1.4 1.64 2.42 1.69l-1.43.6C4.07 14.59 3.4 16.21 4 17.63c.59 1.43 2.22 2.1 3.64 1.5l9.86-4.1c1.42-.58 2.09-2.2 1.5-3.63-.43-1.02-1.4-1.64-2.43-1.68zM10 14.65V9.35L14.92 12 10 14.65z"/></svg>
+    쇼츠
+    <span class="shorts-label-badge">NEW</span>
+  </div>
+  <div class="shorts-scroll">
+
+    <div class="short-card">
+      <div class="short-thumb">
+        <div class="short-emoji-bg" style="background:linear-gradient(180deg,#1a0000,#5c0000);">
+          🚨<span class="short-emoji-label">이케노 체포</span>
+        </div>
+        <div class="short-overlay">이케노 유다이 긴급 체포 현장</div>
+      </div>
+      <div class="short-views">조회수 284만회</div>
+    </div>
+
+    <div class="short-card">
+      <div class="short-thumb">
+        <div class="short-emoji-bg" style="background:linear-gradient(180deg,#001a33,#003d66);">
+          🚔<span class="short-emoji-label">경찰 출동</span>
+        </div>
+        <div class="short-overlay">경찰차 8대 출동... 현장 혼란</div>
+      </div>
+      <div class="short-views">조회수 91만회</div>
+    </div>
+
+    <div class="short-card">
+      <div class="short-thumb">
+        <div class="short-emoji-bg" style="background:linear-gradient(180deg,#1a1100,#4d3300);">
+          😱<span class="short-emoji-label">충격 실화</span>
+        </div>
+        <div class="short-overlay">이웃 주민 충격 증언</div>
+      </div>
+      <div class="short-views">조회수 56만회</div>
+    </div>
+
+    <div class="short-card">
+      <div class="short-thumb">
+        <div class="short-emoji-bg" style="background:linear-gradient(180deg,#001a00,#004d00);">
+          📰<span class="short-emoji-label">속보</span>
+        </div>
+        <div class="short-overlay">일본 고교생 도주 중 검거</div>
+      </div>
+      <div class="short-views">조회수 38만회</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Video 1 - Breaking News -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-b">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🚨</div>
+      <div class="badge-breaking">속보</div>
+      <div class="thumb-label big red">이케노 유다이 전격 체포</div>
+    </div>
+    <span class="thumb-live">● LIVE</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#CC0000;color:white;">N</div>
+    <div class="video-info">
+      <div class="badge-breaking">속보</div>
+      <div class="video-title">【속보】이케노 유다이 체포 — 오키나와 경찰, 고교 2학년생 현행범으로 연행</div>
+      <div class="video-sub">NHK 뉴스 • 생방송 중 • 조회수 892만회</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Video 2 -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-a">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🔒</div>
+      <div class="thumb-label yellow">수갑 채워지는 이케노씨...</div>
+    </div>
+    <span class="thumb-duration">12:47</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#1A1A2E;color:#aaa;font-size:12px;">TBS</div>
+    <div class="video-info">
+      <div class="video-title">이케노 유다이, 수갑 채워진 채 경찰서로... 묵묵부답으로 일관 (풀영상)</div>
+      <div class="video-sub">TBS NEWS DIG • 조회수 341만회 • 3시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Video 3 -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-f">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🗣️</div>
+      <div class="thumb-label">담임 교사 긴급 기자회견</div>
+    </div>
+    <span class="thumb-duration">8:23</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#003366;color:white;font-size:11px;">ANN</div>
+    <div class="video-info">
+      <div class="video-title">"전혀 몰랐다" — 이케노 유다이의 담임 교사, 눈물로 사과 기자회견</div>
+      <div class="video-sub">ANNnewsCH • 조회수 207만회 • 5시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Video 4 -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-d">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🧑‍⚖️</div>
+      <div class="thumb-label">긴급 법률 해설</div>
+    </div>
+    <span class="thumb-duration">24:11</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#3d0070;color:#ddd;font-size:11px;">법TV</div>
+    <div class="video-info">
+      <div class="video-title">이케노 유다이 사건 — 일본 형법상 미성년자 구속 가능한가? 변호사 긴급 해설</div>
+      <div class="video-sub">법률TV • 조회수 88만회 • 7시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Video 5 -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-e">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">📱</div>
+      <div class="thumb-label">SNS 반응 폭발</div>
+    </div>
+    <span class="thumb-duration">6:05</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#4d3800;color:#ffd700;font-size:12px;">트렌</div>
+    <div class="video-info">
+      <div class="video-title">"이케노 유다이" 실시간 트렌딩 1위... X(구 트위터)·인스타 동시 폭발, 밈 쏟아져</div>
+      <div class="video-sub">트렌드NOW • 조회수 62만회 • 9시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Video 6 -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-c">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🏫</div>
+      <div class="thumb-label">오키나와 현지 취재</div>
+    </div>
+    <span class="thumb-duration">15:38</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#004400;color:#aaffaa;font-size:11px;">RBC</div>
+    <div class="video-info">
+      <div class="video-title">이케노 유다이 재학 학교 앞 현지 취재 — "평소에 공부 잘했는데..." 동급생 증언</div>
+      <div class="video-sub">RBC琉球放送 • 조회수 174만회 • 11시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Video 7 - lighter content break -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-b">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🔍</div>
+      <div class="thumb-label">이케노 연대기</div>
+    </div>
+    <span class="thumb-duration">31:02</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#5c0000;color:#ffaaaa;font-size:11px;">사건</div>
+    <div class="video-info">
+      <div class="video-title">【총정리】이케노 유다이 체포까지의 전말 — 1분 전까지 무슨 일이 있었나?</div>
+      <div class="video-sub">사건파일 • 조회수 510만회 • 14시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Video 8 -->
+<div class="video-card">
+  <div class="thumb-wrap thumb-a">
+    <div class="thumb-text-overlay">
+      <div class="thumb-icon">🌍</div>
+      <div class="thumb-label yellow">한국도 떠들썩</div>
+    </div>
+    <span class="thumb-duration">9:14</span>
+  </div>
+  <div class="video-meta">
+    <div class="channel-avatar" style="background:#16213e;color:#6699ff;font-size:11px;">KBS</div>
+    <div class="video-info">
+      <div class="video-title">일본 고교생 이케노 유다이 체포, 한국에서도 화제... "무슨 죄를 지었길래?"</div>
+      <div class="video-sub">KBS 월드 • 조회수 43만회 • 17시간 전</div>
+    </div>
+    <div class="video-more">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<!-- Tab Bar -->
+<div class="tab-bar">
+  <div class="tab-item active">
+    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    <span>홈</span>
+  </div>
+  <div class="tab-item">
+    <svg viewBox="0 0 24 24"><path d="M17.77 10.32l-1.2-.5L18 9.19c1.42-.59 2.09-2.21 1.5-3.63-.6-1.43-2.22-2.1-3.64-1.5L6 8.08C4.57 8.67 3.9 10.29 4.5 11.71c.43 1.02 1.4 1.64 2.42 1.69l-1.43.6C4.07 14.59 3.4 16.21 4 17.63c.59 1.43 2.22 2.1 3.64 1.5l9.86-4.1c1.42-.58 2.09-2.2 1.5-3.63-.43-1.02-1.4-1.64-2.43-1.68zM10 14.65V9.35L14.92 12 10 14.65z"/></svg>
+    <span>Shorts</span>
+  </div>
+  <div class="tab-item">
+    <div class="tab-plus">
+      <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    </div>
+  </div>
+  <div class="tab-item">
+    <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
+    <span>구독</span>
+  </div>
+  <div class="tab-item">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+    <span>나</span>
+  </div>
+</div>
+
+</body>
+</html>
